@@ -1,0 +1,193 @@
+:root{
+  --page-w: 216mm;  /* Letter */
+  --page-h: 279mm;
+  --margin: 14mm;
+  --header-h: 20mm;
+  --footer-h: 14mm;
+  --brand: #111827;
+  --muted: #6b7280;
+  --border: #e5e7eb;
+}
+@page{ size: Letter; margin: 0; }
+
+*{ box-sizing:border-box }
+html,body{ margin:0; padding:0 }
+body{
+  font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+  background:#f6f7fb; color:#111; line-height:1.45;
+}
+.wrap{ max-width:1100px; margin:24px auto; padding:0 16px }
+
+.toolbar{
+  background:#fff; border:1px solid var(--border); border-radius:14px;
+  padding:16px; display:grid; gap:12px; grid-template-columns:repeat(12,1fr);
+  box-shadow:0 2px 8px rgba(0,0,0,.04);
+}
+.toolbar h2{ grid-column:span 12; margin:4px 0; font-size:18px }
+.row{ display:contents }
+.f{ grid-column:span 12; display:flex; gap:8px; align-items:center; flex-wrap:wrap }
+@media (min-width:900px){ .f-6{ grid-column:span 6 } .f-12{ grid-column:span 12 } }
+label{ font-size:12px; color:var(--muted); display:block }
+input[type="text"], textarea, select{
+  width:100%; padding:10px 12px; border:1px solid var(--border);
+  border-radius:10px; background:#fff; font:inherit
+}
+textarea{ min-height:90px; resize:vertical }
+select[multiple]{ min-height:160px }
+.btn{ appearance:none; border:1px solid #111; background:#111; color:#fff;
+  padding:10px 14px; border-radius:12px; cursor:pointer; font-weight:600 }
+.btn.ghost{ background:transparent; color:#111 }
+.btn.small{ padding:8px 10px; border-radius:10px; font-size:13px }
+.btnbar{ display:flex; gap:8px; flex-wrap:wrap }
+.help{ font-size:12px; color:var(--muted) }
+
+.page{
+  background:#fff; width:var(--page-w); min-height:var(--page-h);
+  margin:24px auto; border:1px solid var(--border); border-radius:12px;
+  box-shadow:0 6px 20px rgba(0,0,0,.06); position:relative; overflow:hidden
+}
+
+/* Membretes */
+.membrete-superior,
+.membrete-inferior{
+  position:absolute; left:0; right:0; background:#fff; z-index:1;
+  display:flex; justify-content:center; align-items:center; overflow:hidden;
+}
+.membrete-superior{ top:0; height:var(--header-h) }
+.membrete-inferior{ bottom:0; height:var(--footer-h) }
+.membrete-superior img,
+.membrete-inferior img{
+  width:100%; height:100%; object-fit:cover; object-position:left center; display:block;
+}
+
+.page-inner{
+  position:relative; z-index:2;
+  padding: calc(var(--margin) + var(--header-h))
+           var(--margin)
+           calc(var(--margin) + var(--footer-h))
+           var(--margin);
+  min-height:var(--page-h);
+}
+
+.title{ font-size:22px; font-weight:800; margin:0 0 6px; color:var(--brand) }
+.subtitle{ color:var(--muted); margin:0 0 16px }
+.grid-2{ display:grid; gap:12px; grid-template-columns:1fr }
+@media (min-width:900px){ .grid-2{ grid-template-columns:1fr 1fr } }
+
+.section{ border:1px solid var(--border); border-radius:12px; padding:12px; page-break-inside:avoid }
+.section h3{ font-size:14px; margin:0 0 8px; color:#111; letter-spacing:.2px }
+
+.chord-grid{ display:grid; gap:10px; grid-template-columns:repeat(auto-fill, minmax(110px,1fr)); margin-top:10px }
+.chord-card{ border:1px solid var(--border); border-radius:12px; padding:6px; text-align:center; background:#fff; display:flex; flex-direction:column; gap:6px }
+.chord-card img{ display:block; width:100%; height:100px; object-fit:contain }
+.chord-name{ font-size:12px; color:#111 }
+.chip{ display:inline-flex; align-items:center; gap:6px; padding:4px 8px; border:1px solid var(--border); border-radius:999px; background:#fff; font-size:12px }
+.chip button{ border:none; background:transparent; cursor:pointer; font-size:14px; line-height:1 }
+
+.rte{ border:1px dashed var(--border); border-radius:10px; padding:10px; min-height:100px; background:#fafafa }
+.mono{ font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace }
+.img-wrap{ border:1px solid var(--border); border-radius:12px; overflow:hidden; background:#fff }
+.img-wrap img{ display:block; width:100%; height:auto }
+
+.rasg-toolbar{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px }
+.rasg-pattern{ display:flex; gap:8px; flex-wrap:wrap; min-height:40px }
+.rasg-chip{ display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; border-radius:10px; border:1px solid var(--border); background:#fff; font-size:22px; font-weight:800 }
+
+.cifra-editor .cifra-row{ display:grid; grid-template-columns: 1fr 1fr auto; gap:8px; align-items:center; margin-bottom:6px }
+.cifra-pre{ font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background:#fff; border:1px solid var(--border); border-radius:8px; padding:10px; white-space:pre; overflow:auto; }
+.cifra-help{ font-size:12px; color:var(--muted); margin-bottom:6px }
+
+.editor-controls{ display:flex; gap:8px; justify-content:flex-end; margin-bottom:6px }
+
+/* ——— Blanco y negro y sin estilos pegados ——— */
+#obj, #obj *, .rte, .rte *, .cifra-pre, textarea, input[type="text"]{
+  color:#111 !important; background:#fff !important; -webkit-text-fill-color:#111 !important;
+  font: inherit;
+}
+#obj *, .rte *{ text-decoration:none !important; background:transparent !important }
+
+/* Solo para la versión clon que se exporta */
+.print-root{ position:fixed; left:-99999px; top:0; width:var(--page-w) }
+
+/* ➜ NUEVO: clase para ocultar secciones hasta que tengan contenido */
+.hidden{ display:none !important; }
+
+/* ========= Ajuste: ocultar botones en impresión/descarga ========= */
+@media print{
+  body{ background:#fff }
+  .wrap,.toolbar{ display:none !important }
+  .page{
+    margin:0; border:none; border-radius:0; box-shadow:none; page-break-after:always;
+    width:var(--page-w); min-height:var(--page-h);
+  }
+  .membrete-superior,.membrete-inferior{ position:fixed }
+  .page-inner{
+    padding: calc(var(--margin) + var(--header-h) + 6mm)
+             var(--margin)
+             calc(var(--margin) + var(--footer-h) + 6mm)
+             var(--margin);
+  }
+  .title{ font-size:20px }
+  .subtitle{ margin-bottom:10px }
+  .section{ padding:10px }
+  .section h3{ font-size:13px; margin-bottom:6px }
+  html,body{ font-size:93% }
+  img{ image-rendering: -webkit-optimize-contrast; image-rendering: crisp-edges }
+
+  /* Aquí se ocultan los botones y controles */
+  .page .editor-controls,
+  .page .btnbar,
+  .page .rasg-toolbar,
+  .page .chip button,
+  .page button {
+    display: none !important;
+  }
+  /* ---- Cifrado: solo vista final ---- */
+  .cifra-editor,
+  .cifra-help { display:none !important; }     /* oculta editor e indicaciones */
+  .cifra-pre {                                   /* deja visible la salida final */
+    display:block !important;
+    font-size:14px;
+    border:1px solid var(--border);
+    padding:8px; border-radius:8px;
+  }
+
+  /* ---- Rasgueo: solo chips grandes ---- */
+  .rasg-toolbar,
+  .rasg-pattern + .help,         /* texto "Haz click..." */
+  .rasg-pattern ~ input[type="text"] {  /* campo con símbolos en línea */
+    display:none !important;
+  }
+  .rasg-pattern { gap:10px; margin-top:4px; }
+  .rasg-chip { width:52px; height:52px; font-size:28px; }  /* más grande al imprimir */
+}
+
+/* ——— Editor de tablatura a pantalla completa ——— */
+.fullscreen-backdrop{
+  position:fixed; inset:0; background:rgba(17,24,39,.35); z-index:9998;
+}
+.fullscreen-editor{
+  position:fixed; inset:24px; background:#fff; border:1px solid var(--border);
+  border-radius:12px; box-shadow:0 20px 60px rgba(0,0,0,.2); z-index:9999; display:flex; flex-direction:column;
+}
+.fullscreen-editor .topbar{
+  display:flex; justify-content:space-between; align-items:center; gap:8px;
+  padding:12px; border-bottom:1px solid var(--border);
+}
+.fullscreen-editor .title{ font-weight:700; }
+.fullscreen-editor .body{
+  flex:1; display:flex; overflow:auto;   /* ⇦ permite scroll si el texto crece a lo ancho */
+}
+
+/* textarea a pantalla completa: crece en ambas direcciones y no hace wrap */
+.fullscreen-editor textarea{
+  flex:0 0 auto;           /* ⇦ que no se “estire” a 100% por flex */
+  width:auto; min-width:100%;
+  height:auto;
+  border:none; outline:none; padding:14px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  font-size:14px; line-height:1.45;
+  resize:both;              /* ⇦ también puedes redimensionar manual */
+  overflow:auto;            /* ⇦ barras de scroll si hace falta */
+  tab-size:2;
+}

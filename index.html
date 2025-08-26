@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Generador de Guías para Guitarra – Musicala</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="wrap">
+    <div class="toolbar">
+      <h2>Generador de Guías para Guitarra 🎸</h2>
+
+      <div class="row">
+        <div class="f f-6">
+          <div style="flex:1">
+            <label>Título de la guía</label>
+            <input id="inp-title" type="text" placeholder="Ej: Patrones de Acompañamiento en 4/4" />
+          </div>
+        </div>
+        <div class="f f-6">
+          <div style="flex:1">
+            <label>Subtítulo / Grupo (opcional)</label>
+            <input id="inp-subtitle" type="text" placeholder="Ej: Guitarra · Básico" />
+          </div>
+        </div>
+
+        <div class="f f-12">
+          <div style="flex:1">
+            <label>Objetivo (opcional)</label>
+            <textarea id="inp-obj" placeholder="Escribe el objetivo si quieres mostrarlo…"></textarea>
+          </div>
+        </div>
+
+        <!-- Catálogo de acordes -->
+        <div class="f f-12">
+          <div style="flex:1">
+            <label>Elegir acordes (opcional) — usa Ctrl/Shift para seleccionar varios</label>
+            <select id="sel-chords" multiple>
+              <option value="Acorde de Do mayor en Guitarra.jpg">Do mayor (C)</option>
+              <option value="Acorde de Do menor en Guitarra.jpg">Do menor (Cm)</option>
+              <option value="Acorde de Do sostenido mayor en Guitarra.jpg">Do# mayor (C#)</option>
+              <option value="Acorde de Do sostenido menor en Guitarra.jpg">Do# menor (C#m)</option>
+              <option value="Acorde de Re mayor en Guitarra.jpg">Re mayor (D)</option>
+              <option value="Acorde de Re menor en Guitarra.jpg">Re menor (Dm)</option>
+              <option value="Acorde de Mi mayor en Guitarra.jpg">Mi mayor (E)</option>
+              <option value="Acorde de Mi menor en Guitarra.jpg">Mi menor (Em)</option>
+              <option value="Acorde de Mi bemol menor en Guitarra.jpg">Mi♭ menor (E♭m)</option>
+              <option value="Acorde de Fa mayor en Guitarra.jpg">Fa mayor (F)</option>
+              <option value="Acorde de Fa menor en Guitarra.jpg">Fa menor (Fm)</option>
+              <option value="Acorde de Fa sostenido mayor en Guitarra.jpg">Fa# mayor (F#)</option>
+              <option value="Acorde de Fa sostenido menor en Guitarra.jpg">Fa# menor (F#m)</option>
+              <option value="Acorde de Sol mayor en Guitarra.jpg">Sol mayor (G)</option>
+              <option value="Acorde de Sol mayor en Guitarra 2.jpg">Sol mayor (var.)</option>
+              <option value="Acorde de Sol menor en Guitarra.jpg">Sol menor (Gm)</option>
+              <option value="Acorde de La mayor en Guitarra.jpg">La mayor (A)</option>
+              <option value="Acorde de La menor en Guitarra.jpg">La menor (Am)</option>
+              <option value="Acorde de La bemol mayor en Guitarra.jpg">La♭ mayor (A♭)</option>
+              <option value="Acorde de La bemol menor en Guitarra.jpg">La♭ menor (A♭m)</option>
+              <option value="Acorde de Si bemol mayor en Guitarra.jpg">Si♭ mayor (B♭)</option>
+              <option value="Acorde de Si bemol menor en Guitarra.jpg">Si♭ menor (B♭m)</option>
+              <option value="Acorde de Si menor en Guitarra.jpg">Si menor (Bm)</option>
+              <option value="Acorde de Si mayor con séptima menor en Guitarra.jpg">Si 7 (B7)</option>
+            </select>
+            <div class="btnbar" style="margin-top:8px">
+              <button class="btn small" id="btn-add-chords">Añadir seleccionados</button>
+              <button class="btn small ghost" id="btn-clear-chords">Quitar todos</button>
+              <span class="help">El bloque “Acordes” solo aparece si hay acordes añadidos.</span>
+            </div>
+            <div id="chips" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"></div>
+          </div>
+        </div>
+
+        <div class="f f-12 btnbar">
+          <button class="btn small" data-add="nota">+ Notación numérica</button>
+          <button class="btn small" data-add="tab">+ Tablatura</button>
+          <!-- Partitura eliminada -->
+          <button class="btn small" data-add="cifrado">+ Cifrado (letra + acordes)</button>
+          <button class="btn small" data-add="texto">+ Texto explicativo</button>
+          <button class="btn small" data-add="imagen">+ Imagen</button>
+          <button class="btn small" data-add="rasgueo">+ Acompañamiento / Rasgueo</button>
+        </div>
+
+        <div class="f f-12 btnbar">
+          <button class="btn" id="btn-apply">Aplicar datos al documento</button>
+          <button class="btn ghost" id="btn-print">Imprimir / Guardar PDF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Página -->
+  <div id="doc" class="page">
+    <div class="membrete-superior"><img id="img-sup" alt="Membrete superior"></div>
+    <div class="membrete-inferior"><img id="img-inf" alt="Membrete inferior"></div>
+
+    <div class="page-inner">
+      <h1 class="title" id="doc-title">Título de la guía</h1>
+      <div class="subtitle" id="doc-subtitle">Subtítulo / Curso</div>
+
+      <!-- Oculta por defecto; se muestra al escribir -->
+      <div class="section hidden" id="sec-obj">
+        <h3>Objetivo</h3>
+        <div id="obj" class="rte" contenteditable="true" data-ph="Escribe aquí el objetivo de la sesión…"></div>
+      </div>
+
+      <div class="grid-2" id="content"><!-- dinámico --></div>
+    </div>
+  </div>
+
+  <!-- html2pdf -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"
+    integrity="sha512-YcsIP2AeGH8Xp8vO2dN2xJvQ0b7F6n9Z3q2BqXr0h1cR0F6Yq9i8kR5m0Yx0Qy1b1pH9B6Pn1dQ9uV2kWb7Y2g=="
+    crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+
+  <script src="script.js"></script>
+</body>
+</html>
