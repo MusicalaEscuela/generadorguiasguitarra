@@ -1,6 +1,7 @@
 "use strict";
 
 const blockNames = {
+  notas: "Notas",
   nota: "Notación numérica",
   tab: "Tablatura",
   cifrado: "Cifrado y letra",
@@ -883,8 +884,9 @@ function renderBlocks() {
       default: {
         const textarea = textField("textarea", block.value, name, (value) => { block.value = value; });
         textarea.rows = 3;
-        textarea.placeholder = block.type === "nota" ? "1  5  6  4" : "Escribe indicaciones, ejercicios o notas.";
-        if (block.type === "nota") textarea.className = "mono";
+        const placeholders = { notas: "Do, Re, Mi, Fa | Sol, La, Si, Do", nota: "1  5  6  4" };
+        textarea.placeholder = placeholders[block.type] || "Escribe indicaciones, ejercicios o notas.";
+        if (block.type === "nota" || block.type === "notas") textarea.className = "mono";
         editor.append(textarea);
       }
     }
@@ -986,7 +988,8 @@ function renderGuideBlock(block) {
     }
     default:
       if (block.value.trim()) {
-        children = [element(block.type === "nota" ? "pre" : "p", block.type === "nota" ? "music-pre" : "guide-text", block.value)];
+        const notation = block.type === "nota" || block.type === "notas";
+        children = [element(notation ? "pre" : "p", notation ? "music-pre" : "guide-text", block.value)];
       }
   }
   return children.length ? guideSection(blockNames[block.type], ...children) : null;
