@@ -91,6 +91,37 @@
     </form>
   </dialog>
 
+  <dialog id="note-dialog" aria-labelledby="note-dialog-title">
+    <header class="dialog-header">
+      <h2 id="note-dialog-title">Transcriptor de notas</h2>
+      <button class="button" id="close-note-dialog" type="button">Cerrar</button>
+    </header>
+    <label for="note-source">Notas de la melodía</label>
+    <textarea id="note-source" rows="3" placeholder="Do Re Mi Fa | Sol La Si Do5" spellcheck="false"></textarea>
+    <p id="note-help" class="muted">Separa las notas con espacios. Usa | para separar compases y – para un silencio. Puedes indicar octava y alteración, como Do4 o Fa♯4. Sin octava, la primera nota parte del registro de Do4 y las siguientes eligen el registro más cercano.</p>
+    <div class="note-settings">
+      <label>Tónica <select id="note-tonic"></select></label>
+      <label>Escala <select id="note-mode"><option value="major">Mayor</option><option value="minor">Menor natural</option></select></label>
+    </div>
+    <p id="note-status" class="muted" role="status"></p>
+    <div class="note-results">
+      <section class="note-result">
+        <h3>Notación numérica</h3>
+        <pre id="note-degrees" class="music-pre">—</pre>
+        <button id="add-note-degrees" class="button" type="button" disabled>Agregar notación numérica</button>
+      </section>
+      <section class="note-result">
+        <h3>Tablatura</h3>
+        <div id="note-tab-preview"></div>
+        <button id="add-note-tab" class="button" type="button" disabled>Agregar tablatura</button>
+      </section>
+    </div>
+    <footer class="dialog-footer">
+      <button id="add-note-both" class="button primary" type="button" disabled>Agregar ambos</button>
+    </footer>
+  </dialog>
+
+
   <dialog id="tab-dialog" aria-labelledby="tab-dialog-title">
     <form method="dialog">
       <header class="dialog-header">

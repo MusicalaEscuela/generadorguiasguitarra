@@ -139,8 +139,38 @@ function toggleChord(file) {
   updatePreview();
 }
 
+const tabStrings = [
+  ["e", "Mi agudo"], ["B", "Si"], ["G", "Sol"], ["D", "Re"], ["A", "La"], ["E", "Mi grave"],
+];
+const tabSteps = 4;
+const tabCellWidth = 3;
+const tabCellPattern = /^[- ]*(?:\d{1,2}|[xX])?[- ]*$/;
+const tabPositions = new WeakMap();
+
 function tabTemplate(bars) {
-  return ["e", "B", "G", "D", "A", "E"].map((note) => note + "|" + "------------|".repeat(bars)).join("\n");
+  const emptyBar = "-".repeat(tabSteps * tabCellWidth) + "|";
+  return tabStrings.map(([note]) => note + "|" + emptyBar.repeat(bars)).join("\n");
+}
+
+function parseTabGrid(text) {
+  const rows = text.trimEnd().split(/\r?\n/u);
+  if (rows.length !== tabStrings.length) return null;
+  const score = [];
+  for (const [index, [note]] of tabStrings.entries()) {
+    const line = rows[index].split("|");
+    if (line.shift() !== note || line.pop() !== "" || !line.length
+      || (score.length && line.length !== score[0].length)) return null;
+    if (line.some((bar) => bar.length !== tabSteps * tabCellWidth)) return null;
+    const row = line.map((bar) => bar.match(/.{3}/gu));
+    if (row.some((bar) => bar.some((cell) => !tabCellPattern.test(cell)))) return null;
+    score.push(row);
+  }
+  return score;
+}
+
+function writeTabGrid(score) {
+  return score.map((row, string) => tabStrings[string][0] + "|"
+    + row.map((bar) => bar.join("")).join("|") + "|").join("\n");
 }
 
 function textField(tag, value, label, update) {
@@ -215,43 +245,168 @@ function renderUpload(block, label) {
 let activeTab;
 function renderTabEditor(block, editor) {
   const tools = element("div", "actions");
-  const textarea = textField("textarea", block.value, "Tablatura escrita", (value) => { block.value = value; });
-  textarea.rows = 6;
-  textarea.wrap = "off";
-  textarea.spellcheck = false;
-  textarea.className = "tab-input";
-
+  const upload = renderUpload(block, block.imgSrc ? "Cambiar imagen de tablatura" : "Usar una imagen de tablatura");
   if (block.mode === "image" && block.imgSrc) {
     tools.append(button("Volver a tablatura escrita", () => {
       block.mode = "text";
       renderBlocks();
       updatePreview();
     }));
-  } else {
-    for (const bars of [4, 8, 12]) {
-      tools.append(button(bars + " compases", () => {
-        if (block.value.trim() && ![4, 8, 12].some((count) => block.value === tabTemplate(count))
-          && !confirm("¿Reemplazar la tablatura escrita por una plantilla vacía?")) return;
-        block.value = textarea.value = tabTemplate(bars);
-        updatePreview();
-        textarea.focus();
+    editor.append(tools, upload);
+    return;
+  }
+
+  const gridArea = element("div", "tab-grid-area");
+  const raw = element("details", "tab-raw");
+  const textarea = textField("textarea", block.value, "Tablatura escrita", (value) => {
+    block.value = value;
+    redraw();
+  });
+  textarea.rows = 6;
+  textarea.wrap = "off";
+  textarea.spellcheck = false;
+  textarea.className = "tab-input";
+
+  let score;
+  let bar = tabPositions.get(block) || 0;
+  let selectedCell;
+
+  function sync() {
+    block.value = textarea.value = writeTabGrid(score);
+    updatePreview();
+  }
+
+  function redraw() {
+    score = parseTabGrid(block.value || tabTemplate(1));
+    gridArea.replaceChildren();
+    selectedCell = undefined;
+    if (!score) {
+      gridArea.append(element("p", "muted", "Esta tablatura tiene un formato libre. Puedes seguir editándola como texto."));
+      raw.open = true;
+      return;
+    }
+
+    bar = Math.min(bar, score[0].length - 1);
+    tabPositions.set(block, bar);
+    const nav = element("div", "tab-grid-nav");
+    const measure = element("strong", "", "Compás " + (bar + 1) + " de " + score[0].length);
+    measure.setAttribute("role", "status");
+    const move = (direction) => () => {
+      bar += direction;
+      redraw();
+      gridArea.querySelector(".tab-grid-cell").focus();
+    };
+    const previous = button("‹", move(-1), "Compás anterior");
+    previous.disabled = bar === 0;
+    const next = button("›", move(1), "Compás siguiente");
+    next.disabled = bar === score[0].length - 1;
+    nav.append(previous, measure, next);
+
+    const table = element("table", "tab-grid");
+    table.setAttribute("aria-label", "Cuadrícula del compás " + (bar + 1));
+    const head = table.createTHead().insertRow();
+    head.append(element("th", "", "Cuerda"));
+    for (let step = 0; step < tabSteps; step++) head.append(element("th", "", String(step + 1)));
+
+    const body = table.createTBody();
+    const cells = [];
+    for (const [string, [, name]] of tabStrings.entries()) {
+      const row = body.insertRow();
+      const heading = element("th", "", name);
+      heading.scope = "row";
+      row.append(heading);
+      cells.push(score[string][bar].map((cell, step) => {
+        const input = element("input", "tab-grid-cell");
+        input.value = cell.replace(/[- ]/gu, "").toLowerCase();
+        input.inputMode = "numeric";
+        input.autocomplete = "off";
+        input.placeholder = "–";
+        input.maxLength = 2;
+        input.setAttribute("aria-label", name + ", posición " + (step + 1));
+        input.addEventListener("focus", () => {
+          selectedCell = input;
+          input.select();
+        });
+        input.addEventListener("input", () => {
+          const value = input.value.toLowerCase();
+          input.value = /x/u.test(value) ? "x" : value.replace(/\D/gu, "").slice(0, 2);
+          score[string][bar][step] = input.value.padEnd(tabCellWidth, "-");
+          sync();
+        });
+        input.addEventListener("keydown", (event) => {
+          const movement = {
+            ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1], Enter: [0, 1],
+          }[event.key];
+          if (!movement) return;
+          event.preventDefault();
+          const target = cells[string + movement[0]]?.[step + movement[1]];
+          if (target) target.focus();
+          else if (movement[1] && score[0][bar + movement[1]]) {
+            bar += movement[1];
+            redraw();
+            const position = movement[1] > 0 ? 0 : tabSteps - 1;
+            gridArea.querySelectorAll(".tab-grid-cell")[string * tabSteps + position].focus();
+          }
+        });
+        row.insertCell().append(input);
+        return input;
       }));
     }
-    tools.append(button("Ampliar editor", () => {
-      activeTab = { block, textarea };
-      expandedTab.value = block.value;
-      tabDialog.returnValue = "cancel";
-      tabDialog.showModal();
-      expandedTab.focus();
+
+    const actions = element("div", "actions tab-grid-actions");
+    actions.append(button("Añadir compás", () => {
+      for (const row of score) row.splice(bar + 1, 0, Array(tabSteps).fill("-".repeat(tabCellWidth)));
+      bar++;
+      sync();
+      redraw();
+      gridArea.querySelector(".tab-grid-cell").focus();
     }));
-    editor.append(textarea);
+    const remove = button("Quitar compás", () => {
+      if (score.some((row) => row[bar].some((cell) => /[0-9x]/iu.test(cell)))
+        && !confirm("¿Quitar este compás y sus notas?")) return;
+      for (const row of score) row.splice(bar, 1);
+      sync();
+      redraw();
+      gridArea.querySelector(".tab-grid-cell").focus();
+    });
+    remove.disabled = score[0].length < 2;
+    actions.append(remove, button("Marcar apagada (×)", () => {
+      const cell = selectedCell || cells[0][0];
+      cell.value = "x";
+      cell.dispatchEvent(new Event("input"));
+      cell.focus();
+    }));
+
+    gridArea.append(nav, table, actions);
   }
-  editor.append(tools, renderUpload(block, block.imgSrc ? "Cambiar imagen de tablatura" : "Usar una imagen de tablatura"));
+
+  for (const bars of [4, 8, 12]) {
+    tools.append(button(bars + " compases", () => {
+      if (block.value.trim() && ![1, 4, 8, 12].some((count) => block.value === tabTemplate(count))
+        && !confirm("¿Reemplazar la tablatura escrita por una plantilla vacía?")) return;
+      block.value = textarea.value = tabTemplate(bars);
+      bar = 0;
+      redraw();
+      updatePreview();
+    }));
+  }
+  tools.append(button("Ampliar editor de texto", () => {
+    activeTab = { block, textarea, redraw };
+    expandedTab.value = block.value;
+    tabDialog.returnValue = "cancel";
+    tabDialog.showModal();
+    expandedTab.focus();
+  }));
+  raw.append(element("summary", "", "Editar o pegar tablatura como texto"), textarea, tools);
+  redraw();
+  editor.append(element("p", "muted tab-grid-hint", "Escribe un traste por casilla. Usa 0 para cuerda al aire y las flechas para moverte."),
+    gridArea, raw, upload);
 }
 
 tabDialog.addEventListener("close", () => {
   if (tabDialog.returnValue === "apply" && activeTab && state.blocks.includes(activeTab.block)) {
     activeTab.block.value = activeTab.textarea.value = expandedTab.value;
+    activeTab.redraw();
     updatePreview();
   }
   activeTab = null;
@@ -738,10 +893,14 @@ function renderBlocks() {
 }
 
 function addBlock(type) {
-  state.blocks.push({
-    type, value: type === "tab" ? tabTemplate(4) : "", mode: "text", imgSrc: "",
+  addBlocks([{ type }]);
+}
+
+function addBlocks(blocks) {
+  state.blocks.push(...blocks.map(({ type, value }) => ({
+    type, value: value ?? (type === "tab" ? tabTemplate(1) : ""), mode: "text", imgSrc: "",
     ...(type === "cifrado" ? { song: "" } : {}), pattern: [],
-  });
+  })));
   renderBlocks();
   const editor = $("#block-list").lastElementChild;
   (editor.querySelector("textarea, input, .pattern-tools button") || editor.querySelector("h4")).focus();
@@ -870,6 +1029,135 @@ for (const [key, selector] of Object.entries(headerFields)) {
 for (const [type, name] of Object.entries(blockNames)) {
   $("#add-buttons").append(button("+ " + name, () => addBlock(type), "Agregar " + name));
 }
+const noteLetters = ["C", "D", "E", "F", "G", "A", "B"];
+const solfege = ["Do", "Re", "Mi", "Fa", "Sol", "La", "Si"];
+const naturalPitches = [0, 2, 4, 5, 7, 9, 11];
+const guitarOpenPitches = [64, 59, 55, 50, 45, 40];
+const scaleIntervals = { major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10] };
+
+function notePitch(token) {
+  const match = /^(do|re|mi|fa|sol|la|si|[a-g])([#♯b♭]{0,2})(-?\d)?$/iu.exec(token);
+  if (!match) return null;
+  const spelling = match[1].toLowerCase();
+  const letter = spelling.length === 1 ? noteLetters.indexOf(spelling.toUpperCase())
+    : solfege.findIndex((name) => name.toLowerCase() === spelling);
+  const alteration = Array.from(match[2]).reduce((total, symbol) => total + ("#♯".includes(symbol) ? 1 : -1), 0);
+  return { letter, pitch: naturalPitches[letter] + alteration, octave: match[3] === undefined ? null : Number(match[3]) };
+}
+
+function transcribeNotes(source, tonic, mode) {
+  const measures = [];
+  let measure = [];
+  let previousPitch;
+  function endMeasure() {
+    if (measure.length) measures.push(measure);
+    measure = [];
+  }
+
+  for (const token of source.match(/\||[^\s,;|]+/gu) || []) {
+    if (token === "|") {
+      endMeasure();
+      continue;
+    }
+    if (token === "-" || token === "–" || token.toLowerCase() === "silencio") {
+      measure.push(null);
+    } else {
+      const note = notePitch(token);
+      if (!note) return { error: "No reconocí «" + token + "». Usa nombres como Do, Si♭ o Fa♯4." };
+      let midi = (note.octave === null ? 5 : note.octave + 1) * 12 + note.pitch;
+      if (note.octave === null && previousPitch !== undefined) {
+        midi += Math.round((previousPitch - midi) / 12) * 12;
+      }
+      previousPitch = midi;
+      measure.push({ ...note, midi, token });
+    }
+    if (measure.length === tabSteps) endMeasure();
+  }
+  endMeasure();
+  if (!measures.length) return {};
+
+  const degreeText = measures.map((bar) => bar.map((note) => {
+    if (!note) return "–";
+    const step = (note.letter - tonic.letter + 7) % 7;
+    const distance = note.pitch - tonic.pitch - scaleIntervals[mode][step];
+    const alteration = ((distance + 18) % 12) - 6;
+    const accidental = alteration > 0 ? "♯".repeat(alteration) : "♭".repeat(-alteration);
+    return accidental + (step + 1);
+  }).join("  ")).join("  |  ");
+
+  const score = guitarOpenPitches.map(() => measures.map(() => Array(tabSteps).fill("-".repeat(tabCellWidth))));
+  let previousPosition;
+  for (const [barIndex, bar] of measures.entries()) {
+    for (const [step, note] of bar.entries()) {
+      if (!note) continue;
+      const positions = guitarOpenPitches.map((pitch, string) => ({ string, fret: note.midi - pitch }))
+        .filter(({ fret }) => fret >= 0 && fret <= 24);
+      if (!positions.length) {
+        return { degreeText, tabError: "«" + note.token + "» está fuera del rango de la guitarra en afinación estándar." };
+      }
+      const cost = ({ fret, string }) => fret + (previousPosition
+        ? Math.abs(fret - previousPosition.fret) * .55 + Math.abs(string - previousPosition.string) * .4
+        : 0);
+      const position = positions.reduce((best, candidate) => cost(candidate) < cost(best) ? candidate : best);
+      score[position.string][barIndex][step] = String(position.fret).padEnd(tabCellWidth, "-");
+      previousPosition = position;
+    }
+  }
+  return { degreeText, tabText: writeTabGrid(score) };
+}
+
+const noteDialog = $("#note-dialog");
+const noteSource = $("#note-source");
+const noteTonic = $("#note-tonic");
+const noteMode = $("#note-mode");
+const addNoteDegrees = $("#add-note-degrees");
+const addNoteTab = $("#add-note-tab");
+const addNoteBoth = $("#add-note-both");
+let transcription = {};
+
+for (const [label, name] of [
+  ["Do", "C"], ["Do♯", "C#"], ["Re♭", "Db"], ["Re", "D"], ["Mi♭", "Eb"], ["Mi", "E"],
+  ["Fa", "F"], ["Fa♯", "F#"], ["Sol♭", "Gb"], ["Sol", "G"], ["La♭", "Ab"], ["La", "A"],
+  ["Si♭", "Bb"], ["Si", "B"],
+]) {
+  const option = element("option", "", label);
+  option.value = name;
+  noteTonic.append(option);
+}
+
+function refreshTranscription() {
+  transcription = transcribeNotes(noteSource.value, notePitch(noteTonic.value), noteMode.value);
+  $("#note-status").textContent = transcription.error || transcription.tabError || "";
+  $("#note-degrees").textContent = transcription.degreeText || "—";
+  $("#note-tab-preview").replaceChildren(...(transcription.tabText
+    ? renderTab(transcription.tabText) : [element("p", "muted", "—")]));
+  addNoteDegrees.disabled = !transcription.degreeText;
+  addNoteTab.disabled = !transcription.tabText;
+  addNoteBoth.disabled = addNoteDegrees.disabled || addNoteTab.disabled;
+}
+
+function insertTranscription(types) {
+  const tonic = noteTonic.selectedOptions[0].textContent;
+  const mode = noteMode.selectedOptions[0].textContent.toLowerCase();
+  const values = { nota: tonic + " " + mode + "\n" + transcription.degreeText, tab: transcription.tabText };
+  noteDialog.close();
+  addBlocks(types.map((type) => ({ type, value: values[type] })));
+}
+
+noteSource.setAttribute("aria-describedby", "note-help");
+noteSource.addEventListener("input", refreshTranscription);
+noteTonic.addEventListener("change", refreshTranscription);
+noteMode.addEventListener("change", refreshTranscription);
+$("#close-note-dialog").addEventListener("click", () => noteDialog.close());
+addNoteDegrees.addEventListener("click", () => insertTranscription(["nota"]));
+addNoteTab.addEventListener("click", () => insertTranscription(["tab"]));
+addNoteBoth.addEventListener("click", () => insertTranscription(["nota", "tab"]));
+$("#add-buttons").append(button("Transcribir notas", () => {
+  refreshTranscription();
+  noteDialog.showModal();
+  noteSource.focus();
+}));
+
 for (const family of chordFamilies) {
   const option = element("option", "", family);
   option.value = family;
