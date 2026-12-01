@@ -1,119 +1,107 @@
 <!doctype html>
 <html lang="es">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Generador de Guías para Guitarra – Musicala</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#191b31">
+  <title>Guías de guitarra · Musicala</title>
   <link rel="stylesheet" href="style.css">
+  <script src="chords.js" defer></script>
+  <script src="script.js" defer></script>
 </head>
 <body>
-  <div class="wrap">
-    <div class="toolbar">
-      <h2>Generador de Guías para Guitarra 🎸</h2>
-
-      <div class="row">
-        <div class="f f-6">
-          <div style="flex:1">
-            <label>Título de la guía</label>
-            <input id="inp-title" type="text" placeholder="Ej: Patrones de Acompañamiento en 4/4" />
-          </div>
-        </div>
-        <div class="f f-6">
-          <div style="flex:1">
-            <label>Subtítulo / Grupo (opcional)</label>
-            <input id="inp-subtitle" type="text" placeholder="Ej: Guitarra · Básico" />
-          </div>
-        </div>
-
-        <div class="f f-12">
-          <div style="flex:1">
-            <label>Objetivo (opcional)</label>
-            <textarea id="inp-obj" placeholder="Escribe el objetivo si quieres mostrarlo…"></textarea>
-          </div>
-        </div>
-
-        <!-- Catálogo de acordes -->
-        <div class="f f-12">
-          <div style="flex:1">
-            <label>Elegir acordes (opcional) — usa Ctrl/Shift para seleccionar varios</label>
-            <select id="sel-chords" multiple>
-              <option value="Acorde de Do mayor en Guitarra.jpg">Do mayor (C)</option>
-              <option value="Acorde de Do menor en Guitarra.jpg">Do menor (Cm)</option>
-              <option value="Acorde de Do sostenido mayor en Guitarra.jpg">Do# mayor (C#)</option>
-              <option value="Acorde de Do sostenido menor en Guitarra.jpg">Do# menor (C#m)</option>
-              <option value="Acorde de Re mayor en Guitarra.jpg">Re mayor (D)</option>
-              <option value="Acorde de Re menor en Guitarra.jpg">Re menor (Dm)</option>
-              <option value="Acorde de Mi mayor en Guitarra.jpg">Mi mayor (E)</option>
-              <option value="Acorde de Mi menor en Guitarra.jpg">Mi menor (Em)</option>
-              <option value="Acorde de Mi bemol menor en Guitarra.jpg">Mi♭ menor (E♭m)</option>
-              <option value="Acorde de Fa mayor en Guitarra.jpg">Fa mayor (F)</option>
-              <option value="Acorde de Fa menor en Guitarra.jpg">Fa menor (Fm)</option>
-              <option value="Acorde de Fa sostenido mayor en Guitarra.jpg">Fa# mayor (F#)</option>
-              <option value="Acorde de Fa sostenido menor en Guitarra.jpg">Fa# menor (F#m)</option>
-              <option value="Acorde de Sol mayor en Guitarra.jpg">Sol mayor (G)</option>
-              <option value="Acorde de Sol mayor en Guitarra 2.jpg">Sol mayor (var.)</option>
-              <option value="Acorde de Sol menor en Guitarra.jpg">Sol menor (Gm)</option>
-              <option value="Acorde de La mayor en Guitarra.jpg">La mayor (A)</option>
-              <option value="Acorde de La menor en Guitarra.jpg">La menor (Am)</option>
-              <option value="Acorde de La bemol mayor en Guitarra.jpg">La♭ mayor (A♭)</option>
-              <option value="Acorde de La bemol menor en Guitarra.jpg">La♭ menor (A♭m)</option>
-              <option value="Acorde de Si bemol mayor en Guitarra.jpg">Si♭ mayor (B♭)</option>
-              <option value="Acorde de Si bemol menor en Guitarra.jpg">Si♭ menor (B♭m)</option>
-              <option value="Acorde de Si menor en Guitarra.jpg">Si menor (Bm)</option>
-              <option value="Acorde de Si mayor con séptima menor en Guitarra.jpg">Si 7 (B7)</option>
-            </select>
-            <div class="btnbar" style="margin-top:8px">
-              <button class="btn small" id="btn-add-chords">Añadir seleccionados</button>
-              <button class="btn small ghost" id="btn-clear-chords">Quitar todos</button>
-              <span class="help">El bloque “Acordes” solo aparece si hay acordes añadidos.</span>
-            </div>
-            <div id="chips" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"></div>
-          </div>
-        </div>
-
-        <div class="f f-12 btnbar">
-          <button class="btn small" data-add="nota">+ Notación numérica</button>
-          <button class="btn small" data-add="tab">+ Tablatura</button>
-          <!-- Partitura eliminada -->
-          <button class="btn small" data-add="cifrado">+ Cifrado (letra + acordes)</button>
-          <button class="btn small" data-add="texto">+ Texto explicativo</button>
-          <button class="btn small" data-add="imagen">+ Imagen</button>
-          <button class="btn small" data-add="rasgueo">+ Acompañamiento / Rasgueo</button>
-        </div>
-
-        <div class="f f-12 btnbar">
-          <button class="btn" id="btn-apply">Aplicar datos al documento</button>
-          <button class="btn ghost" id="btn-print">Imprimir / Guardar PDF</button>
-        </div>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="identity">
+        <span class="brand" aria-label="Musicala">musicala<span>.</span></span>
+        <h1>Guías de guitarra</h1>
+      </div>
+      <div class="actions">
+        <a class="button subtle mobile-preview-link" href="#preview-title">Ver guía</a>
+        <button id="new-guide" class="button subtle" type="button">Nueva guía</button>
+        <button id="print-guide" class="button primary" type="button">Imprimir / PDF</button>
       </div>
     </div>
-  </div>
+  </header>
 
-  <!-- Página -->
-  <div id="doc" class="page">
-    <div class="membrete-superior"><img id="img-sup" alt="Membrete superior"></div>
-    <div class="membrete-inferior"><img id="img-inf" alt="Membrete inferior"></div>
-
-    <div class="page-inner">
-      <h1 class="title" id="doc-title">Título de la guía</h1>
-      <div class="subtitle" id="doc-subtitle">Subtítulo / Curso</div>
-
-      <!-- Oculta por defecto; se muestra al escribir -->
-      <div class="section hidden" id="sec-obj">
-        <h3>Objetivo</h3>
-        <div id="obj" class="rte" contenteditable="true" data-ph="Escribe aquí el objetivo de la sesión…"></div>
+  <main class="workspace">
+    <section class="editor" aria-labelledby="editor-title">
+      <div class="pane-heading">
+        <h2 id="editor-title">Editor</h2>
+        <p id="save-status" role="status"></p>
       </div>
 
-      <div class="grid-2" id="content"><!-- dinámico --></div>
-    </div>
-  </div>
+      <section class="panel" aria-labelledby="details-title">
+        <h3 id="details-title">Datos de la guía</h3>
+        <label for="inp-title">Título</label>
+        <input id="inp-title" placeholder="Ej. Mis primeros acordes" autocomplete="off">
+      </section>
 
-  <!-- html2pdf -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"
-    integrity="sha512-YcsIP2AeGH8Xp8vO2dN2xJvQ0b7F6n9Z3q2BqXr0h1cR0F6Yq9i8kR5m0Yx0Qy1b1pH9B6Pn1dQ9uV2kWb7Y2g=="
-    crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+      <details class="panel catalog" open>
+        <summary>Acordes <span id="chord-count"></span></summary>
+        <label for="chord-search">Buscar por nombre o cifrado</label>
+        <input id="chord-search" type="search" placeholder="Ej. La menor, Am, F#" autocomplete="off">
+        <label for="chord-family">Familia</label>
+        <select id="chord-family"><option value="">Todas las familias</option></select>
+        <p id="chord-results" class="muted chord-results" role="status"></p>
+        <div id="chord-options" class="chord-options"></div>
+        <div id="selected-chords" class="selected-chords"></div>
+      </details>
 
-  <script src="script.js"></script>
+      <section class="panel" aria-labelledby="blocks-title">
+        <h3 id="blocks-title">Contenido de la guía</h3>
+        <div id="block-list" class="block-list"></div>
+        <div id="add-buttons" class="add-buttons" aria-label="Agregar contenido"></div>
+      </section>
+    </section>
+
+    <section class="preview" aria-labelledby="preview-title">
+      <div class="pane-heading">
+        <h2 id="preview-title">Vista previa</h2>
+        <span class="paper-size">Carta · Vertical</span>
+        <a class="mobile-preview-link" href="#editor-title">Volver al editor</a>
+      </div>
+      <article id="doc" class="paper" aria-label="Guía de guitarra">
+        <img class="letterhead letterhead-top" src="membrete-musicala.png" alt="Musicala">
+        <div id="document-content" class="document-content"></div>
+        <img class="letterhead letterhead-bottom" src="pie-musicala.png" alt="">
+      </article>
+    </section>
+  </main>
+
+  <dialog id="print-dialog" aria-labelledby="print-dialog-title">
+    <form method="dialog">
+      <header class="dialog-header">
+        <h2 id="print-dialog-title">Imprimir o guardar PDF</h2>
+        <button class="button" type="submit" value="cancel">Cancelar</button>
+      </header>
+      <div class="print-options">
+        <label class="print-option">
+          <input type="radio" name="print-layout" value="auto" checked>
+          <span><strong>Páginas necesarias</strong><small>Conserva el tamaño de la letra y los diagramas.</small></span>
+        </label>
+        <label class="print-option">
+          <input type="radio" name="print-layout" value="single">
+          <span><strong>Una sola página Carta</strong><small id="print-fit-note">Reduce el contenido si hace falta para que quepa en una hoja.</small></span>
+        </label>
+      </div>
+      <footer class="dialog-footer">
+        <button class="button primary" type="submit" value="continue">Continuar</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="tab-dialog" aria-labelledby="tab-dialog-title">
+    <form method="dialog">
+      <header class="dialog-header">
+        <h2 id="tab-dialog-title">Editar tablatura</h2>
+        <button class="button" type="submit" value="cancel">Cancelar</button>
+      </header>
+      <textarea id="expanded-tab" class="mono tab-input" aria-label="Tablatura" wrap="off" spellcheck="false"></textarea>
+      <footer class="dialog-footer">
+        <button class="button primary" type="submit" value="apply">Aplicar cambios</button>
+      </footer>
+    </form>
+  </dialog>
 </body>
 </html>
